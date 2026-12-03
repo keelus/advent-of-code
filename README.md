@@ -7,10 +7,13 @@ This repo contains my solutions for different years:
 Current year is being done using C (GNU23).
 
 ## Days, stars and solutions 
-> Benchmarks are run on an "AMD Ryzen 7 9800X3D @ 4.7/5.2GHz CPU".
+> Benchmarks are run on an "13th Gen Intel(R) Core(TM) i5-1335U CPU".
 
 | Day | Solution | Stars | Parse benchmark | Part 1 benchmark | Part 2 benchmark |
 |-----|----------|-------|-------------------|-----------------|------------------|
+| [Day 1:](https://adventofcode.com/2026/day/1) Dusty Shed | [Here](./2026/solutions/day01.c) | ⭐⭐ | 26µs | 21µs | 16ns |
+| [Day 2:](https://adventofcode.com/2026/day/2) Fulminating Farmland | [Here](./2026/solutions/day02.c) | ⭐⭐ | 19ns | 4µs | 69µs |
+| [Day 3:](https://adventofcode.com/2026/day/3) Foggy Forest | [Here](./2026/solutions/day03.c) | ⭐⭐ | 8µs | 109µs | 15ms |
 
 ## Run it yourself
 ### Run a day
