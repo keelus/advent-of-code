@@ -1,4 +1,4 @@
-# Advent of Code 2026 🥛🍪
+# Advent of Code 2026 🦌🔔
 This repo contains my solutions for different years:
 - 2023 solutions in Golang [here](./2023/).
 - 2024 solutions in Rust [here](./2024/).
