@@ -14,6 +14,7 @@ Current year is being done using C (GNU23).
 | [Day 1:](https://adventofcode.com/2026/day/1) Dusty Shed | [Here](./2026/solutions/day01.c) | ⭐⭐ | 26µs | 21µs | 16ns |
 | [Day 2:](https://adventofcode.com/2026/day/2) Fulminating Farmland | [Here](./2026/solutions/day02.c) | ⭐⭐ | 19ns | 4µs | 69µs |
 | [Day 3:](https://adventofcode.com/2026/day/3) Foggy Forest | [Here](./2026/solutions/day03.c) | ⭐⭐ | 8µs | 109µs | 15ms |
+| [Day 4:](https://adventofcode.com/2026/day/4) Perilous Pier | [Here](./2026/solutions/day04.c) | ⭐⭐ | 129µs | 196µs | 570µs |
 
 ## Run it yourself
 ### Run a day
