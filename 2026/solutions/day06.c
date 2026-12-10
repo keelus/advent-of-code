@@ -24,17 +24,19 @@ struct node_t {
 	size_t conns_len;
 };
 
+#define MAX_LIGHT_VALUE 2026
+#define MAX_NODES (MAX_LIGHT_VALUE + 1)
+node_t *nodes[MAX_NODES];
+size_t grid_size;
+
 typedef struct {
 	connection_t *connections;
 	size_t connections_len;
-
-	node_t **nodes;
-	size_t nodes_len;
-
-	size_t grid_size;
 } ParsedInput;
 
 void *day06_parse(const char *input_data, const size_t input_len) {
+	memset(nodes, 0, sizeof(nodes));
+
 	size_t lines_len = 0;
 	char **lines = split_lines(input_data, input_len, &lines_len);
 
@@ -98,41 +100,27 @@ void *day06_parse(const char *input_data, const size_t input_len) {
 	return input;
 }
 
-node_t *create_node(node_t ***nodes, size_t *nodes_len, uint16_t value) {
-	node_t *new_node = malloc(sizeof(node_t));
+node_t *create_node(uint16_t value) {
+	assert(value <= MAX_LIGHT_VALUE &&
+		   "There is a light greater than MAX_LIGHT_VALUE");
 
-	node_t **tmp = realloc(*nodes, sizeof(node_t *) * (*nodes_len + 1));
-	tmp[*nodes_len] = new_node;
+	nodes[value] = malloc(sizeof(node_t));
+	*nodes[value] = (node_t){.value = value,
 
-	*new_node = (node_t){.value = value,
+							 .coord_set = false,
 
-						 .coord_set = false,
+							 .conns = NULL,
+							 .conns_len = 0};
 
-						 .conns = NULL,
-						 .conns_len = 0};
-
-	(*nodes_len)++;
-
-	*nodes = tmp;
-
-	return new_node;
+	return nodes[value];
 }
 
-node_t *find_node(node_t **nodes, size_t nodes_len, uint16_t value) {
-	for(size_t i = 0; i < nodes_len; i++) {
-		if(nodes[i]->value == value) { return nodes[i]; }
-	}
+void connect_node(uint16_t from, uint16_t to) {
+	node_t *from_node = nodes[from];
+	if(!from_node) { from_node = create_node(from); }
 
-	return NULL;
-}
-
-void connect_node(node_t ***nodes, size_t *nodes_len, uint16_t from,
-				  uint16_t to) {
-	node_t *from_node = find_node(*nodes, *nodes_len, from);
-	if(!from_node) { from_node = create_node(nodes, nodes_len, from); }
-
-	node_t *to_node = find_node(*nodes, *nodes_len, to);
-	if(!to_node) { to_node = create_node(nodes, nodes_len, to); }
+	node_t *to_node = nodes[to];
+	if(!to_node) { to_node = create_node(to); }
 
 	from_node->conns = realloc(from_node->conns,
 							   sizeof(connection_t *) * ++from_node->conns_len);
@@ -145,8 +133,7 @@ KHASH_MAP_INIT_INT64(VisitedMap, void *)
 #define DIR_DOWN 1
 
 node_t *traverse_to_corner(node_t *prev, node_t *cur, uint8_t direction,
-						   khash_t(VisitedMap) * *visited_map, size_t nodes_len,
-						   node_t **nodes) {
+						   khash_t(VisitedMap) * *visited_map) {
 	if(!cur) return NULL;
 
 	khint_t k = kh_get(VisitedMap, *visited_map, (khint64_t)cur);
@@ -173,8 +160,8 @@ node_t *traverse_to_corner(node_t *prev, node_t *cur, uint8_t direction,
 		if(next == prev) continue;
 
 		if(next->conns_len == 2 || next->conns_len == 3) {
-			node_t *corner = traverse_to_corner(cur, next, direction,
-												visited_map, nodes_len, nodes);
+			node_t *corner =
+				traverse_to_corner(cur, next, direction, visited_map);
 
 			if(corner) return corner;
 		}
@@ -202,43 +189,37 @@ void traverse_right_and_propagate_down(node_t *prev, node_t *cur) {
 	}
 }
 
-node_t **build_nodes(connection_t *connections, size_t connections_len,
-					 size_t *out_nodes_len) {
-	node_t **nodes = NULL;
-	size_t nodes_len = 0;
-
+void build_nodes(connection_t *connections, size_t connections_len) {
 	for(size_t i = 0; i < connections_len; i++) {
 		for(size_t j = 0; j < connections[i].connected_lights_len; j++) {
-			connect_node(&nodes, &nodes_len, connections[i].light,
+			connect_node(connections[i].light,
 						 connections[i].connected_lights[j]);
-			connect_node(&nodes, &nodes_len, connections[i].connected_lights[j],
+			connect_node(connections[i].connected_lights[j],
 						 connections[i].light);
 		}
 	}
-
-	*out_nodes_len = nodes_len;
-	return nodes;
 }
 
-void free_nodes(node_t **nodes, size_t nodes_len) {
-	for(size_t i = 0; i < nodes_len; i++) {
-		free(nodes[i]->conns);
-		free(nodes[i]);
+void free_nodes() {
+	for(size_t i = 0; i < MAX_NODES; i++) {
+		if(nodes[i]) {
+			free(nodes[i]->conns);
+			free(nodes[i]);
+		}
 	}
-	free(nodes);
 }
 
 answer_t day06_part_1(void *vparsed_input) {
 	ParsedInput *input = vparsed_input;
 
-	size_t nodes_len;
-	node_t **nodes =
-		build_nodes(input->connections, input->connections_len, &nodes_len);
+	build_nodes(input->connections, input->connections_len);
 
 	uint64_t min_connections = UINT64_MAX;
 	uint64_t max_connections = 0;
 
-	for(size_t i = 0; i < nodes_len; i++) {
+	for(size_t i = 0; i < MAX_NODES; i++) {
+		if(!nodes[i]) { continue; }
+
 		if(nodes[i]->conns_len < min_connections) {
 			min_connections = nodes[i]->conns_len;
 		}
@@ -252,7 +233,9 @@ answer_t day06_part_1(void *vparsed_input) {
 
 
 	node_t *top_left = NULL;
-	for(size_t i = 0; i < nodes_len; i++) {
+	for(size_t i = 0; i < MAX_NODES; i++) {
+		if(!nodes[i]) { continue; }
+
 		if(nodes[i]->conns_len == min_connections) {
 			top_left = nodes[i];
 			break;
@@ -263,19 +246,20 @@ answer_t day06_part_1(void *vparsed_input) {
 	top_left->j = 0;
 
 	khash_t(VisitedMap) *visited_map = kh_init(VisitedMap);
-	node_t *top_right =
-		traverse_to_corner(top_left, top_left->conns[0], DIR_RIGHT,
-						   &visited_map, nodes_len, nodes);
+	node_t *top_right = traverse_to_corner(top_left, top_left->conns[0],
+										   DIR_RIGHT, &visited_map);
 	kh_destroy(VisitedMap, visited_map);
 
 	visited_map = kh_init(VisitedMap);
-	node_t *bottom_left = traverse_to_corner(
-		top_left, top_left->conns[1], DIR_DOWN, &visited_map, nodes_len, nodes);
+	node_t *bottom_left = traverse_to_corner(top_left, top_left->conns[1],
+											 DIR_DOWN, &visited_map);
 	kh_destroy(VisitedMap, visited_map);
 
 
 	for(size_t i = 0; i <= bottom_left->i; i++) {
-		for(size_t node_i = 0; node_i < nodes_len; node_i++) {
+		for(size_t node_i = 0; node_i < MAX_NODES; node_i++) {
+			if(!nodes[node_i]) { continue; }
+
 			if(nodes[node_i]->coord_set && nodes[node_i]->i == i &&
 			   nodes[node_i]->j == 0) {
 				traverse_right_and_propagate_down(NULL, nodes[node_i]);
@@ -286,7 +270,9 @@ answer_t day06_part_1(void *vparsed_input) {
 
 
 	node_t *bottom_right = NULL;
-	for(size_t i = 0; i < nodes_len; i++) {
+	for(size_t i = 0; i < MAX_NODES; i++) {
+		if(!nodes[i]) { continue; }
+
 		if(nodes[i]->conns_len == 2) {
 			if(nodes[i] != top_left && nodes[i] != top_right &&
 			   nodes[i] != bottom_left) {
@@ -308,15 +294,15 @@ answer_t day06_part_1(void *vparsed_input) {
 
 	uint16_t middle_light = 0;
 
-	for(size_t i = 0; i < nodes_len; i++) {
+	for(size_t i = 0; i < MAX_NODES; i++) {
+		if(!nodes[i]) { continue; }
+
 		if(nodes[i]->i == size / 2 && nodes[i]->j == size / 2) {
 			middle_light = nodes[i]->value;
 		}
 	}
 
-	input->nodes = nodes;
-	input->nodes_len = nodes_len;
-	input->grid_size = width;
+	grid_size = width;
 
 	return ANSWER_UINT64(middle_light);
 }
@@ -361,28 +347,28 @@ answer_t day06_part_2(void *vparsed_input) {
 	size_t transformations_3[8][2] = {0};
 	size_t transformations_2026[8][2] = {0};
 
-	node_t *node_1 = find_node(input->nodes, input->nodes_len, 1);
+	node_t *node_1 = nodes[1];
 	transformations_1[0][0] = node_1->i;
 	transformations_1[0][1] = node_1->j;
 
-	node_t *node_2 = find_node(input->nodes, input->nodes_len, 2);
+	node_t *node_2 = nodes[2];
 	transformations_2[0][0] = node_2->i;
 	transformations_2[0][1] = node_2->j;
 
-	node_t *node_3 = find_node(input->nodes, input->nodes_len, 3);
+	node_t *node_3 = nodes[3];
 	transformations_3[0][0] = node_3->i;
 	transformations_3[0][1] = node_3->j;
 
-	node_t *node_2026 = find_node(input->nodes, input->nodes_len, 2026);
+	node_t *node_2026 = nodes[2026];
 	transformations_2026[0][0] = node_2026->i;
 	transformations_2026[0][1] = node_2026->j;
 
 #define ROT(light, i_a, i_b)                                                   \
 	do {                                                                       \
-		rotate_position_90_right(                                              \
-			input->grid_size, transformations_##light[i_a][0],                 \
-			transformations_##light[i_a][1], &transformations_##light[i_b][0], \
-			&transformations_##light[i_b][1]);                                 \
+		rotate_position_90_right(grid_size, transformations_##light[i_a][0],   \
+								 transformations_##light[i_a][1],              \
+								 &transformations_##light[i_b][0],             \
+								 &transformations_##light[i_b][1]);            \
 	} while(0);
 
 #define ROT_FOUR(i_a, i_b)                                                     \
@@ -395,10 +381,10 @@ answer_t day06_part_2(void *vparsed_input) {
 
 #define FLIP(light, i_a, i_b)                                                  \
 	do {                                                                       \
-		flip_position_horizontal(                                              \
-			input->grid_size, transformations_##light[i_a][0],                 \
-			transformations_##light[i_a][1], &transformations_##light[i_b][0], \
-			&transformations_##light[i_b][1]);                                 \
+		flip_position_horizontal(grid_size, transformations_##light[i_a][0],   \
+								 transformations_##light[i_a][1],              \
+								 &transformations_##light[i_b][0],             \
+								 &transformations_##light[i_b][1]);            \
 	} while(0);
 
 #define FLIP_FOUR(i_a, i_b)                                                    \
@@ -438,7 +424,7 @@ void day06_free(void *vparsed_input) {
 		free(input->connections[i].connected_lights);
 	}
 	free(input->connections);
-	free_nodes(input->nodes, input->nodes_len);
+	free_nodes();
 
 	free(input);
 }
