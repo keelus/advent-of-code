@@ -356,20 +356,16 @@ answer_t day06_part_1(void *vparsed_input) {
 	return ANSWER_UINT64(middle_light);
 }
 
-void rotate_matrix_90_right(const matrix_t *a, matrix_t *b) {
-	for(size_t i = 0; i < a->s; i++) {
-		for(size_t j = 0; j < a->s; j++) {
-			b->data[i][j] = a->data[a->s - j - 1][i];
-		}
-	}
+void rotate_position_90_right(uint8_t s, size_t i, size_t j, size_t *out_i,
+							  size_t *out_j) {
+	*out_i = j;
+	*out_j = s - 1 - i;
 }
 
-void flip_horizontal(const matrix_t *a, matrix_t *b) {
-	for(size_t i = 0; i < a->s; i++) {
-		for(size_t j = 0; j < a->s; j++) {
-			b->data[i][j] = a->data[i][a->s - j - 1];
-		}
-	}
+void flip_position_horizontal(uint8_t s, size_t i, size_t j, size_t *out_i,
+							  size_t *out_j) {
+	*out_i = i;
+	*out_j = s - j - 1;
 }
 
 bool get_light_position(const matrix_t *matrix, uint16_t light, size_t *out_i,
@@ -387,16 +383,13 @@ bool get_light_position(const matrix_t *matrix, uint16_t light, size_t *out_i,
 	return false;
 }
 
-bool check_if_valid(const matrix_t *matrix, size_t *out_offset_h,
-					size_t *out_offset_v) {
-	size_t i_1, j_1;
-	get_light_position(matrix, 1, &i_1, &j_1);
-	size_t i_2, j_2;
-	get_light_position(matrix, 2, &i_2, &j_2);
-	size_t i_3, j_3;
-	get_light_position(matrix, 3, &i_3, &j_3);
+bool check_if_valid(size_t t1[2], size_t t2[2], size_t t3[2],
+					size_t *out_offset_h, size_t *out_offset_v) {
+	size_t i_1 = t1[0], j_1 = t1[1];
+	size_t i_2 = t2[0], j_2 = t2[1];
+	size_t i_3 = t3[0], j_3 = t3[1];
 
-	// Assume A = 47,30 (assumes j = 47, i = 30)
+	// Assume A should be j=47 ,i=30
 	size_t offset_h = 47 - j_1;
 	size_t offset_v = 30 - i_1;
 	i_2 += offset_v, j_2 += offset_h;
@@ -413,55 +406,72 @@ bool check_if_valid(const matrix_t *matrix, size_t *out_offset_h,
 answer_t day06_part_2(void *vparsed_input) {
 	ParsedInput *input = vparsed_input;
 
-	matrix_t *transformations[8] = {0};
+	size_t transformations_1[8][2] = {0};
+	size_t transformations_2[8][2] = {0};
+	size_t transformations_3[8][2] = {0};
+	size_t transformations_2026[8][2] = {0};
 
-	transformations[0] = input->base_matrix;
-	for(size_t i = 1; i < 8; i++) {
-		transformations[i] = calloc_matrix(input->base_matrix->s);
-	}
+	get_light_position(input->base_matrix, 1, &transformations_1[0][0],
+					   &transformations_1[0][1]);
+	get_light_position(input->base_matrix, 2, &transformations_2[0][0],
+					   &transformations_2[0][1]);
+	get_light_position(input->base_matrix, 3, &transformations_3[0][0],
+					   &transformations_3[0][1]);
+	get_light_position(input->base_matrix, 2026, &transformations_2026[0][0],
+					   &transformations_2026[0][1]);
 
-	// R
-	rotate_matrix_90_right(transformations[0], transformations[1]);
+#define ROT(light, i_a, i_b)                                                   \
+	do {                                                                       \
+		rotate_position_90_right(                                              \
+			input->base_matrix->s, transformations_##light[i_a][0],            \
+			transformations_##light[i_a][1], &transformations_##light[i_b][0], \
+			&transformations_##light[i_b][1]);                                 \
+	} while(0);
 
-	// R^2
-	rotate_matrix_90_right(transformations[1], transformations[2]);
+#define ROT_FOUR(i_a, i_b)                                                     \
+	do {                                                                       \
+		ROT(1, i_a, i_b);                                                      \
+		ROT(2, i_a, i_b);                                                      \
+		ROT(3, i_a, i_b);                                                      \
+		ROT(2026, i_a, i_b);                                                   \
+	} while(0);
 
-	// R^3
-	rotate_matrix_90_right(transformations[2], transformations[3]);
+#define FLIP(light, i_a, i_b)                                                  \
+	do {                                                                       \
+		flip_position_horizontal(                                              \
+			input->base_matrix->s, transformations_##light[i_a][0],            \
+			transformations_##light[i_a][1], &transformations_##light[i_b][0], \
+			&transformations_##light[i_b][1]);                                 \
+	} while(0);
 
-	// H
-	flip_horizontal(transformations[0], transformations[4]);
+#define FLIP_FOUR(i_a, i_b)                                                    \
+	do {                                                                       \
+		FLIP(1, i_a, i_b);                                                     \
+		FLIP(2, i_a, i_b);                                                     \
+		FLIP(3, i_a, i_b);                                                     \
+		FLIP(2026, i_a, i_b);                                                  \
+	} while(0);
 
-	// R^2 H
-	flip_horizontal(transformations[2], transformations[5]);
+	ROT_FOUR(0, 1);	 // R
+	ROT_FOUR(1, 2);	 // R^2
+	ROT_FOUR(2, 3);	 // R^3
+	FLIP_FOUR(0, 4); // H
+	FLIP_FOUR(2, 5); // R^2 H
+	FLIP_FOUR(1, 6); // R H
+	FLIP_FOUR(3, 7); // R^3 H
 
-	// R H
-	flip_horizontal(transformations[1], transformations[6]);
-
-	// R^3 H
-	flip_horizontal(transformations[3], transformations[7]);
-
-	uint16_t i_2026 = 0, j_2026 = 0;
 	for(size_t ti = 0; ti < 8; ti++) {
 		size_t offset_h, offset_v;
-		if(check_if_valid(transformations[ti], &offset_h, &offset_v)) {
-			for(size_t i = 0; i < input->base_matrix->s; i++) {
-				for(size_t j = 0; j < input->base_matrix->s; j++) {
-					if(transformations[ti]->data[i][j] == 2026) {
-						i_2026 = i + offset_v;
-						j_2026 = j + offset_h;
-					}
-				}
-			}
-			break;
+		if(check_if_valid(transformations_1[ti], transformations_2[ti],
+						  transformations_3[ti], &offset_h, &offset_v)) {
+			return ANSWER_UINT64_TUPLE(transformations_2026[ti][1] + offset_h,
+									   transformations_2026[ti][0] + offset_v
+
+			);
 		}
 	}
 
-	for(size_t i = 1; i < 8; i++) {
-		free_matrix(transformations[i]);
-	}
-
-	return ANSWER_UINT64_TUPLE(j_2026, i_2026);
+	return ANSWER_UINT64_TUPLE(0, 0);
 }
 
 void day06_free(void *vparsed_input) {
