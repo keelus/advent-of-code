@@ -13,38 +13,25 @@ typedef struct {
 	size_t connected_lights_len;
 } connection_t;
 
-typedef struct {
-	int **data;
-	size_t s;
-} matrix_t;
+typedef struct node_t node_t;
+struct node_t {
+	uint16_t value;
 
-matrix_t *calloc_matrix(size_t s) {
-	matrix_t *b = malloc(sizeof(matrix_t));
-	*b = (matrix_t){
-		.data = malloc(sizeof(int *) * s),
-		.s = s,
-	};
-	for(size_t i = 0; i < s; i++) {
-		b->data[i] = malloc(sizeof(int) * s);
-		memset(b->data[i], 0, sizeof(int) * s);
-	}
+	size_t i, j;
+	bool coord_set;
 
-	return b;
-}
-
-void free_matrix(matrix_t *matrix) {
-	for(size_t i = 0; i < matrix->s; i++) {
-		free(matrix->data[i]);
-	}
-	free(matrix->data);
-	free(matrix);
-}
+	node_t **conns;
+	size_t conns_len;
+};
 
 typedef struct {
 	connection_t *connections;
 	size_t connections_len;
 
-	matrix_t *base_matrix;
+	node_t **nodes;
+	size_t nodes_len;
+
+	size_t grid_size;
 } ParsedInput;
 
 void *day06_parse(const char *input_data, const size_t input_len) {
@@ -110,17 +97,6 @@ void *day06_parse(const char *input_data, const size_t input_len) {
 
 	return input;
 }
-
-typedef struct node_t node_t;
-struct node_t {
-	uint16_t value;
-
-	size_t i, j;
-	bool coord_set;
-
-	node_t **conns;
-	size_t conns_len;
-};
 
 node_t *create_node(node_t ***nodes, size_t *nodes_len, uint16_t value) {
 	node_t *new_node = malloc(sizeof(node_t));
@@ -330,19 +306,6 @@ answer_t day06_part_1(void *vparsed_input) {
 
 	size_t size = width;
 
-	matrix_t *base_matrix = calloc_matrix(size);
-	for(size_t i = 0; i < size; i++) {
-		for(size_t j = 0; j < size; j++) {
-			for(size_t node_i = 0; node_i < nodes_len; node_i++) {
-				if(nodes[node_i]->i == i && nodes[node_i]->j == j) {
-					base_matrix->data[i][j] = nodes[node_i]->value;
-				}
-			}
-		}
-	}
-
-	input->base_matrix = base_matrix;
-
 	uint16_t middle_light = 0;
 
 	for(size_t i = 0; i < nodes_len; i++) {
@@ -351,7 +314,9 @@ answer_t day06_part_1(void *vparsed_input) {
 		}
 	}
 
-	free_nodes(nodes, nodes_len);
+	input->nodes = nodes;
+	input->nodes_len = nodes_len;
+	input->grid_size = width;
 
 	return ANSWER_UINT64(middle_light);
 }
@@ -366,21 +331,6 @@ void flip_position_horizontal(uint8_t s, size_t i, size_t j, size_t *out_i,
 							  size_t *out_j) {
 	*out_i = i;
 	*out_j = s - j - 1;
-}
-
-bool get_light_position(const matrix_t *matrix, uint16_t light, size_t *out_i,
-						size_t *out_j) {
-	for(size_t i = 0; i < matrix->s; i++) {
-		for(size_t j = 0; j < matrix->s; j++) {
-			if(matrix->data[i][j] == light) {
-				*out_i = i;
-				*out_j = j;
-				return true;
-			}
-		}
-	}
-
-	return false;
 }
 
 bool check_if_valid(size_t t1[2], size_t t2[2], size_t t3[2],
@@ -411,19 +361,26 @@ answer_t day06_part_2(void *vparsed_input) {
 	size_t transformations_3[8][2] = {0};
 	size_t transformations_2026[8][2] = {0};
 
-	get_light_position(input->base_matrix, 1, &transformations_1[0][0],
-					   &transformations_1[0][1]);
-	get_light_position(input->base_matrix, 2, &transformations_2[0][0],
-					   &transformations_2[0][1]);
-	get_light_position(input->base_matrix, 3, &transformations_3[0][0],
-					   &transformations_3[0][1]);
-	get_light_position(input->base_matrix, 2026, &transformations_2026[0][0],
-					   &transformations_2026[0][1]);
+	node_t *node_1 = find_node(input->nodes, input->nodes_len, 1);
+	transformations_1[0][0] = node_1->i;
+	transformations_1[0][1] = node_1->j;
+
+	node_t *node_2 = find_node(input->nodes, input->nodes_len, 2);
+	transformations_2[0][0] = node_2->i;
+	transformations_2[0][1] = node_2->j;
+
+	node_t *node_3 = find_node(input->nodes, input->nodes_len, 3);
+	transformations_3[0][0] = node_3->i;
+	transformations_3[0][1] = node_3->j;
+
+	node_t *node_2026 = find_node(input->nodes, input->nodes_len, 2026);
+	transformations_2026[0][0] = node_2026->i;
+	transformations_2026[0][1] = node_2026->j;
 
 #define ROT(light, i_a, i_b)                                                   \
 	do {                                                                       \
 		rotate_position_90_right(                                              \
-			input->base_matrix->s, transformations_##light[i_a][0],            \
+			input->grid_size, transformations_##light[i_a][0],                 \
 			transformations_##light[i_a][1], &transformations_##light[i_b][0], \
 			&transformations_##light[i_b][1]);                                 \
 	} while(0);
@@ -439,7 +396,7 @@ answer_t day06_part_2(void *vparsed_input) {
 #define FLIP(light, i_a, i_b)                                                  \
 	do {                                                                       \
 		flip_position_horizontal(                                              \
-			input->base_matrix->s, transformations_##light[i_a][0],            \
+			input->grid_size, transformations_##light[i_a][0],                 \
 			transformations_##light[i_a][1], &transformations_##light[i_b][0], \
 			&transformations_##light[i_b][1]);                                 \
 	} while(0);
@@ -481,8 +438,8 @@ void day06_free(void *vparsed_input) {
 		free(input->connections[i].connected_lights);
 	}
 	free(input->connections);
+	free_nodes(input->nodes, input->nodes_len);
 
-	free_matrix(input->base_matrix);
 	free(input);
 }
 
