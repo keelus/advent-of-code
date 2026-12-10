@@ -94,7 +94,7 @@ size_t min_instructions(const barcode_t *barcode) {
 	return barcode->len;
 }
 
-uint64_t day04_part_1(void *vparsed_input) {
+answer_t day04_part_1(void *vparsed_input) {
 	ParsedInput *input = vparsed_input;
 
 	size_t total_instructions = 0;
@@ -103,12 +103,12 @@ uint64_t day04_part_1(void *vparsed_input) {
 		total_instructions += n;
 	}
 
-	return total_instructions;
+	return ANSWER_UINT64(total_instructions);
 }
 
-uint64_t day04_part_2(void *vparsed_input) {
+answer_t day04_part_2(void *vparsed_input) {
 	ParsedInput *input = vparsed_input;
-	return min_instructions(&input->unified_barcode);
+	return ANSWER_UINT64(min_instructions(&input->unified_barcode));
 }
 
 void day04_free(void *vparsed_input) {

@@ -38,7 +38,7 @@ size_t find_squares(ParsedInput *input, size_t i, size_t j) {
 	return squares;
 }
 
-uint64_t day03_part_1(void *vparsed_input) {
+answer_t day03_part_1(void *vparsed_input) {
 	ParsedInput *input = (ParsedInput *)vparsed_input;
 
 	size_t total_squares = 0;
@@ -48,7 +48,7 @@ uint64_t day03_part_1(void *vparsed_input) {
 		}
 	}
 
-	return total_squares;
+	return ANSWER_UINT64(total_squares);
 }
 
 size_t find_rotated_squares(ParsedInput *input, int16_t i, int16_t j) {
@@ -81,7 +81,7 @@ size_t find_rotated_squares(ParsedInput *input, int16_t i, int16_t j) {
 	return squares;
 }
 
-uint64_t day03_part_2(void *vparsed_input) {
+answer_t day03_part_2(void *vparsed_input) {
 	ParsedInput *input = vparsed_input;
 
 	size_t total_squares = 0;
@@ -92,7 +92,7 @@ uint64_t day03_part_2(void *vparsed_input) {
 		}
 	}
 
-	return total_squares;
+	return ANSWER_UINT64(total_squares);
 }
 
 void day03_free(void *vparsed_input) {

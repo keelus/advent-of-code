@@ -198,9 +198,21 @@ void print_stat(const size_t cols, const char *left, const char *right,
 	printf("%s%*s%s\n", left, pad, "", right);
 }
 
+void format_answer(char *buf, answer_t answer) {
+	switch(answer.answer_type) {
+	case ANSWER_TYPE_UINT64:
+		sprintf(buf + strlen(buf), ": %lu", answer.data.uint64);
+		break;
+	case ANSWER_TYPE_UINT64_TUPLE:
+		sprintf(buf + strlen(buf), ": %lu,%lu", answer.data.uint64_tuple.a,
+				answer.data.uint64_tuple.b);
+		break;
+	}
+}
+
 void print_stats(const struct winsize w, const bool benchmarking,
-				 const uint64_t parse_ns, const uint64_t res_1,
-				 const uint64_t part_1_ns, const uint64_t res_2,
+				 const uint64_t parse_ns, const answer_t res_1,
+				 const uint64_t part_1_ns, const answer_t res_2,
 				 const uint64_t part_2_ns) {
 	char ns_buf[32], left_buf[128], right_buf[128];
 
@@ -213,7 +225,7 @@ void print_stats(const struct winsize w, const bool benchmarking,
 
 	// Part 1
 	snprintf(left_buf, sizeof(left_buf), ANSI_CYA "Part 1" ANSI_RES);
-	if(!benchmarking) { sprintf(left_buf + strlen(left_buf), ": %lu", res_1); }
+	if(!benchmarking) { format_answer(left_buf, res_1); }
 
 	format_ns(part_1_ns, ns_buf);
 	snprintf(right_buf, sizeof(right_buf), ANSI_GRA "(%s%s)" ANSI_RES,
@@ -224,7 +236,7 @@ void print_stats(const struct winsize w, const bool benchmarking,
 
 	// Part 2
 	snprintf(left_buf, sizeof(left_buf), ANSI_CYA "Part 2" ANSI_RES);
-	if(!benchmarking) { sprintf(left_buf + strlen(left_buf), ": %lu", res_2); }
+	if(!benchmarking) { format_answer(left_buf, res_2); }
 
 	format_ns(part_2_ns, ns_buf);
 	snprintf(right_buf, sizeof(right_buf), ANSI_GRA "(%s%s)" ANSI_RES,
@@ -300,7 +312,7 @@ int run_day(const struct Day day, const char *day_str,
 	if(!input_data) { return EXIT_FAILURE; }
 
 	uint64_t parse_ns, part_1_ns, part_2_ns;
-	uint64_t res_1, res_2;
+	answer_t res_1, res_2;
 	void *parsed_input;
 	if(bench_runs > 0) {
 		uint64_t total_parse_ns = 0, total_part_1_ns = 0, total_part_2_ns = 0;
@@ -324,8 +336,8 @@ int run_day(const struct Day day, const char *day_str,
 		total_part_1_ns /= bench_runs;
 		total_part_2_ns /= bench_runs;
 
-		print_stats(w, true, total_parse_ns, 0, total_part_1_ns, 0,
-					total_part_2_ns);
+		print_stats(w, true, total_parse_ns, ANSWER_UINT64(0), total_part_1_ns,
+					ANSWER_UINT64(0), total_part_2_ns);
 	} else {
 		print_day_progress(w, 0);
 		BENCH_PART(parsed_input = day.parse(input_data, input_len), parse_ns);

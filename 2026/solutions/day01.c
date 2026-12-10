@@ -72,19 +72,20 @@ void *day01_parse(const char *input_data, const size_t input_len) {
 	return input;
 }
 
-uint64_t day01_part_1(void *vparsed_input) {
+answer_t day01_part_1(void *vparsed_input) {
 	ParsedInput *parsed_input = vparsed_input;
 	qsort(parsed_input->pairs, parsed_input->pairs_len, sizeof(struct Pair),
 		  cmp_pair);
-	return parsed_input->pairs[0].id * parsed_input->pairs[1].id *
-		   parsed_input->pairs[2].id;
+
+	return ANSWER_UINT64(parsed_input->pairs[0].id * parsed_input->pairs[1].id *
+						 parsed_input->pairs[2].id);
 }
 
-uint64_t day01_part_2(void *vparsed_input) {
+answer_t day01_part_2(void *vparsed_input) {
 	ParsedInput *parsed_input = vparsed_input;
-	return parsed_input->pairs[parsed_input->pairs_len - 1].id *
-		   parsed_input->pairs[parsed_input->pairs_len - 2].id *
-		   parsed_input->pairs[parsed_input->pairs_len - 3].id;
+	return ANSWER_UINT64(parsed_input->pairs[parsed_input->pairs_len - 1].id *
+						 parsed_input->pairs[parsed_input->pairs_len - 2].id *
+						 parsed_input->pairs[parsed_input->pairs_len - 3].id);
 }
 
 void day01_free(void *vparsed_input) {

@@ -38,7 +38,7 @@ size_t travel_to(const char *pattern, const size_t pattern_len, size_t *cur_i,
 	return steps;
 }
 
-uint64_t day02_part_1(void *vparsed_input) {
+answer_t day02_part_1(void *vparsed_input) {
 	const char pattern[] = {'r', 'o', 'y', 'g', 'b', 'v'};
 	size_t pattern_len = 6;
 
@@ -50,7 +50,7 @@ uint64_t day02_part_1(void *vparsed_input) {
 		total_steps += travel_to(pattern, pattern_len, &cur_i, input.line[i]);
 	}
 
-	return total_steps;
+	return ANSWER_UINT64(total_steps);
 }
 
 KHASH_MAP_INIT_INT(ProgramMap, size_t)
@@ -95,7 +95,7 @@ bool advance_with_longest(const char *patter, const size_t pattern_len,
 	return false;
 }
 
-uint64_t day02_part_2(void *vparsed_input) {
+answer_t day02_part_2(void *vparsed_input) {
 	const char pattern[] = {'r', 'o', 'y', 'g', 'b', 'v'};
 	size_t pattern_len = 6;
 
@@ -124,7 +124,7 @@ uint64_t day02_part_2(void *vparsed_input) {
 
 	kh_destroy(ProgramMap, map);
 
-	return total_steps;
+	return ANSWER_UINT64(total_steps);
 }
 
 void day02_free(void *vparsed_input) {

@@ -252,7 +252,7 @@ void free_nodes(node_t **nodes, size_t nodes_len) {
 	free(nodes);
 }
 
-uint64_t day06_part_1(void *vparsed_input) {
+answer_t day06_part_1(void *vparsed_input) {
 	ParsedInput *input = vparsed_input;
 
 	size_t nodes_len;
@@ -353,7 +353,7 @@ uint64_t day06_part_1(void *vparsed_input) {
 
 	free_nodes(nodes, nodes_len);
 
-	return middle_light;
+	return ANSWER_UINT64(middle_light);
 }
 
 void rotate_matrix_90_right(const matrix_t *a, matrix_t *b) {
@@ -410,7 +410,7 @@ bool check_if_valid(const matrix_t *matrix, size_t *out_offset_h,
 	return false;
 }
 
-uint64_t day06_part_2(void *vparsed_input) {
+answer_t day06_part_2(void *vparsed_input) {
 	ParsedInput *input = vparsed_input;
 
 	matrix_t *transformations[8] = {0};
@@ -441,14 +441,15 @@ uint64_t day06_part_2(void *vparsed_input) {
 	// R^3 H
 	flip_horizontal(transformations[3], transformations[7]);
 
+	uint16_t i_2026 = 0, j_2026 = 0;
 	for(size_t ti = 0; ti < 8; ti++) {
 		size_t offset_h, offset_v;
 		if(check_if_valid(transformations[ti], &offset_h, &offset_v)) {
 			for(size_t i = 0; i < input->base_matrix->s; i++) {
 				for(size_t j = 0; j < input->base_matrix->s; j++) {
 					if(transformations[ti]->data[i][j] == 2026) {
-						printf("ANSWER = %zu, %zu\n", j + offset_h,
-							   i + offset_v);
+						i_2026 = i + offset_v;
+						j_2026 = j + offset_h;
 					}
 				}
 			}
@@ -460,7 +461,7 @@ uint64_t day06_part_2(void *vparsed_input) {
 		free_matrix(transformations[i]);
 	}
 
-	return 0;
+	return ANSWER_UINT64_TUPLE(j_2026, i_2026);
 }
 
 void day06_free(void *vparsed_input) {

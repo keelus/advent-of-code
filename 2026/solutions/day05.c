@@ -192,17 +192,17 @@ size_t sum_numbers(ParsedInput *input, size_t max_n,
 }
 
 khash_t(DisplayMap) * part_1_display_map;
-uint64_t day05_part_1(void *vparsed_input) {
+answer_t day05_part_1(void *vparsed_input) {
 	ParsedInput *input = vparsed_input;
 	part_1_display_map = kh_init(DisplayMap);
-	return sum_numbers(input, 3, part_1_display_map);
+	return ANSWER_UINT64(sum_numbers(input, 3, part_1_display_map));
 }
 
 khash_t(DisplayMap) * part_2_display_map;
-uint64_t day05_part_2(void *vparsed_input) {
+answer_t day05_part_2(void *vparsed_input) {
 	ParsedInput *input = vparsed_input;
 	part_2_display_map = kh_init(DisplayMap);
-	return sum_numbers(input, 0, part_2_display_map);
+	return ANSWER_UINT64(sum_numbers(input, 0, part_2_display_map));
 }
 
 void day05_free(void *vparsed_input) {
