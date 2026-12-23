@@ -31,12 +31,12 @@ void *day${DAY}_parse(const char *input_data, const size_t input_len) {
 	return NULL;
 }
 
-uint64_t day${DAY}_part_1(void *vparsed_input) {
-	return 0;
+answer_t day${DAY}_part_1(void *vparsed_input) {
+	return ANSWER_UINT64(0);
 }
 
-uint64_t day${DAY}_part_2(void *vparsed_input) {
-	return 0;
+answer_t day${DAY}_part_2(void *vparsed_input) {
+	return ANSWER_UINT64(0);
 }
 
 void day${DAY}_free(void *vparsed_input) {}
