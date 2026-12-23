@@ -17,6 +17,7 @@ Current year is being done using C (GNU23).
 | [Day 4:](https://adventofcode.com/2026/day/4) Perilous Pier | [Here](./2026/solutions/day04.c) | ⭐⭐ | 129µs | 196µs | 570µs |
 | [Day 5:](https://adventofcode.com/2026/day/5) Rhythmic Factory | [Here](./2026/solutions/day05.c) | ⭐⭐ | 619ns | 10µs | 828µs |
 | [Day 6:](https://adventofcode.com/2026/day/6) Obscured Airfield | [Here](./2026/solutions/day06.c) | ⭐⭐ | 87µs | 148µs | 25ns |
+| [Day 7:](https://adventofcode.com/2026/day/7) Lava Flows | [Here](./2026/solutions/day07.c) | ⭐ | 80µs | 7µs | - |
 
 ## Run it yourself
 ### Run a day
